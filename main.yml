@@ -1,0 +1,24 @@
+---
+- name: VPS Quick Setup
+  hosts: all
+  remote_user: root
+  vars_prompt:
+    - name: 'user_name'
+      prompt: 'Enter name for the user'
+      private: no
+      confirm: no
+    - name: 'user_password'
+      prompt: 'Enter password for the user'
+      private: yes
+      encrypt: 'sha512_crypt'
+      confirm: yes
+      salt_size: 7
+  vars_files:
+    - vars/external_vars.yml
+
+  roles:
+    - role: base
+      tags: base
+    - role: common
+      tags: common
+    - role: geerlingguy.docker

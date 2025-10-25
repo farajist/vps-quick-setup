@@ -1,0 +1,69 @@
+- name: ensure base packages are installed
+  apt:
+    name: '{{ base_pkgs }}'
+    state: present
+    update_cache: yes
+
+- name: install aptitude (ansible preference)
+  apt:
+    name: aptitude
+    state: latest
+    update_cache: true
+
+- name: remove unattended-upgrades
+  apt:
+    name: unattended-upgrades
+    state: absent
+
+- name: setup passwordless sudo
+  lineinfile:
+    path: /etc/sudoers
+    state: present
+    regexp: '^%sudo'
+    line: '%sudo ALL=(ALL) NOPASSWD: ALL'
+    validate: '/usr/sbin/visudo -cf %s'
+
+- name: create regular user with sudo privilege
+  user:
+    name: '{{ user_name }}'
+    password: '{{ user_password }}'
+    shell: '/bin/bash'
+    groups: sudo,syslog
+    append: true
+    create_home: true
+
+- name: add local public key for key-based SSH authentication
+  ansible.posix.authorized_key:
+    user: '{{ user_name }}'
+    state: present
+    key: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/{{ user_name }}.pub') }}"
+
+- name: restrict root SSH logins
+  lineinfile:
+    dest: /etc/ssh/sshd_config
+    state: present
+    regexp: '^#?PermitRootLogin'
+    line: 'PermitRootLogin prohibit-password'
+
+- name: restrict SSH logins to keys only (disable password authentication)
+  lineinfile:
+    dest: /etc/ssh/sshd_config
+    state: present
+    regexp: '^#?PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+
+- name: UFW - allow SSH connections
+  community.general.ufw:
+    rule: allow
+    name: OpenSSH
+
+- name: UFW - enable and deny by default
+  community.general.ufw:
+    state: enabled
+    default: deny
+
+- name: restart sshd
+  systemd:
+    state: restarted
+    daemon_reload: yes
+    name: sshd

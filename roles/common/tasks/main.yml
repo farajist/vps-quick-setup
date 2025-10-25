@@ -1,0 +1,27 @@
+---
+- name: install ACL (allow unprivileged user)
+  apt:
+    name: acl
+    state: latest
+    update_cache: yes
+
+- name: install JRE
+  become: true
+  apt:
+    name: openjdk-17-jre-headless
+    state: latest
+    update_cache: yes
+
+- name: install JDK
+  become: true
+  apt:
+    name: default-jdk
+    state: latest
+    update_cache: yes
+
+- name: set JAVA_HOME variable
+  lineinfile:
+    dest: '/etc/environment'
+    state: present
+    regexp: '^JAVA_HOME'
+    line: 'JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64'
